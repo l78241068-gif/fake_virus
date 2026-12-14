@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Windows System</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, sans-serif; user-select: none; }
+  body { background: #0067b8; color: #fff; height: 100vh; overflow: hidden; }
+  .screen { display: none; width: 100%; height: 100%; }
+  .active { display: flex; }
+
+  /* 1. Update.exe */
+  #scr-update { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .spinner { width: 52px; height: 52px; border: 5px solid rgba(255,255,255,0.25); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 24px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #scr-update h1 { font-weight: 300; font-size: 26px; margin-bottom: 10px; }
+  #scr-update p { font-weight: 300; font-size: 18px; opacity: 0.9; }
+  .bottom-note { position: fixed; bottom: 28px; font-size: 14px; opacity: 0.85; }
+
+  /* 2. BSOD.exe */
+  #scr-bsod { background: #0078d7; flex-direction: column; justify-content: center; padding: 8% 12%; }
+  .sad { font-size: 115px; font-weight: 300; line-height: 1; margin-bottom: 22px; }
+  .bsod-main { font-size: 22px; font-weight: 300; line-height: 1.5; max-width: 780px; margin-bottom: 28px; }
+  .bsod-bottom { display: flex; align-items: center; gap: 18px; }
+  .qr { width: 96px; height: 96px; background: #fff; padding: 6px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+  .qr div { background: #0078d7; }
+  .qr div:nth-child(even), .qr div:nth-child(3n) { background: #fff; }
+  .bsod-info { font-size: 14px; line-height: 1.6; opacity: 0.9; }
+
+  /* 3. Errors.exe */
+  #scr-errors { background: #1e1e1e; position: relative; }
+  .err-win { position: absolute; width: 340px; background: #f0f0f0; color: #000; border: 1px solid #0078d7; box-shadow: 0 8px 24px rgba(0,0,0,0.45); font-size: 13px; }
+  .err-title { background: #fff; padding: 6px 10px; display: flex; justify-content: space-between; border-bottom: 1px solid #dcdcdc; font-size: 12px; }
+  .err-body { padding: 16px; display: flex; align-items: center; gap: 14px; }
+  .err-icon { width: 32px; height: 32px; border-radius: 50%; background: #e81123; color: #fff; font-weight: bold; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .err-foot { background: #e1e1e1; padding: 8px 12px; text-align: right; }
+  .err-foot button { padding: 4px 22px; border: 1px solid #adadad; background: #e1e1e1; cursor: pointer; }
+
+  .hud { position: fixed; top: 8px; right: 12px; font-size: 11px; opacity: 0.35; color: #fff; z-index: 9999; pointer-events: none; }
+</style>
+</head>
+<body onclick="goFull()">
+
+<div class="hud">F11: полный экран | 1: Update | 2: BSOD | 3: Errors | C: очистить окна</div>
+
+<!-- 1. Update -->
+<div id="scr-update" class="screen active">
+  <div class="spinner"></div>
+  <h1>Работа с обновлениями: <span id="u-pct">1</span>%</h1>
+  <p>Не выключайте компьютер. Это займёт некоторое время.</p>
+  <div class="bottom-note">Компьютер перезагрузится несколько раз (демо-режим)</div>
+</div>
+
+<!-- 2. BSOD -->
+<div id="scr-bsod" class="screen">
+  <div class="sad">:(</div>
+  <div class="bsod-main">
+    На вашем ПК возникла проблема, и его необходимо перезагрузить. Мы лишь собираем некоторые сведения об ошибке, а затем будет выполнена автоматическая перезагрузка.<br><br>
+    <span id="b-pct">0</span>% завершено
+  </div>
+  <div class="bsod-bottom">
+    <div class="qr"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+    <div class="bsod-info">
+      Дополнительные сведения об этой проблеме и возможных способах её решения см. на странице https://windows.com<br>
+      Код остановки: CRITICAL_PROCESS_DIED (DEMO)
+    </div>
+  </div>
+</div>
+
+<!-- 3. Errors -->
+<div id="scr-errors" class="screen"></div>
+
+<script>
+  var mode = 1, uPct = 1, bPct = 0, errTimer = null;
+  var msgs = [
+    "Критическая ошибка! Срочно требуется перезагрузка.",
+    "Внимание! Система перегружена.",
+    "Ошибка 0x8005: Слишком много активных задач!",
+    "Недостаточно памяти для заполнения буфера.",
+    "Ошибка подключения к Wi-Fi и системе.",
+    "Сбой! Нельзя обнаружить шлюз."
+  ];
+
+  function beep() {
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.value = 140;
+      osc.connect(ctx.destination);
+      osc.start();
+      setTimeout(function(){ osc.stop(); ctx.close(); }, 90);
+    } catch(e) {}
+  }
+
+  function spawnError() {
+    var box = document.getElementById("scr-errors");
+    var div = document.createElement("div");
+    div.className = "err-win";
+    div.style.left = Math.floor(Math.random() * (window.innerWidth - 360)) + "px";
+    div.style.top = Math.floor(Math.random() * (window.innerHeight - 150)) + "px";
+    var text = msgs[Math.floor(Math.random() * msgs.length)];
+    div.innerHTML = '<div class="err-title"><span>Windows — Системная ошибка</span><span onclick="this.parentNode.parentNode.remove()">✕</span></div>' +
+                    '<div class="err-body"><div class="err-icon">✕</div><div>' + text + '</div></div>' +
+                    '<div class="err-foot"><button onclick="this.parentNode.parentNode.remove()">ОК</button></div>';
+    box.appendChild(div);
+    beep();
+  }
+
+  function setMode(m) {
+    mode = m;
+    clearInterval(errTimer);
+    document.getElementById("scr-update").classList.remove("active");
+    document.getElementById("scr-bsod").classList.remove("active");
+    document.getElementById("scr-errors").classList.remove("active");
+    if (m === 1) { uPct = 1; document.getElementById("scr-update").classList.add("active"); }
+    if (m === 2) { bPct = 0; document.getElementById("scr-bsod").classList.add("active"); }
+    if (m === 3) {
+      document.getElementById("scr-errors").classList.add("active");
+      spawnError();
+      errTimer = setInterval(spawnError, 260);
+    }
+  }
+
+  setInterval(function() {
+    if (mode === 1 && uPct < 100) {
+      uPct += Math.floor(Math.random() * 4) + 1;
+      if (uPct >= 100) { uPct = 100; }
+      document.getElementById("u-pct").innerText = uPct;
+    }
+    if (mode === 2 && bPct < 100) {
+      bPct += 6;
+      if (bPct > 100) bPct = 100;
+      document.getElementById("b-pct").innerText = bPct;
+    }
+  }, 700);
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "1") setMode(1);
+    if (e.key === "2") setMode(2);
+    if (e.key === "3") setMode(3);
+    if (e.key.toLowerCase() === "c") {
+      clearInterval(errTimer);
+      document.getElementById("scr-errors").innerHTML = "";
+    }
+  });
+
+  function goFull() {
+    var el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen();
+  }
+</script>
+</body>
+</html>
