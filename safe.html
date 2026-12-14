@@ -9,7 +9,7 @@
   .screen { display: none; width: 100%; height: 100%; }
   .active { display: flex; }
 
-  /* 1. Update.exe */
+  /* 1. Update */
   #scr-update { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
   .spinner { width: 52px; height: 52px; border: 5px solid rgba(255,255,255,0.25); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 24px; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -17,8 +17,8 @@
   #scr-update p { font-weight: 300; font-size: 18px; opacity: 0.9; }
   .bottom-note { position: fixed; bottom: 28px; font-size: 14px; opacity: 0.85; }
 
-  /* 2. BSOD.exe */
-  #scr-bsod { background: #0078d7; flex-direction: column; justify-content: center; padding: 8% 12%; }
+  /* 2. BSOD */
+  #scr-bsod { background: #0078d7; flex-direction: column; justify-content: center; padding: 8% 12%; position: relative; }
   .sad { font-size: 115px; font-weight: 300; line-height: 1; margin-bottom: 22px; }
   .bsod-main { font-size: 22px; font-weight: 300; line-height: 1.5; max-width: 780px; margin-bottom: 28px; }
   .bsod-bottom { display: flex; align-items: center; gap: 18px; }
@@ -27,7 +27,11 @@
   .qr div:nth-child(even), .qr div:nth-child(3n) { background: #fff; }
   .bsod-info { font-size: 14px; line-height: 1.6; opacity: 0.9; }
 
-  /* 3. Errors.exe */
+  /* Видео rick.mp4 по клавише R */
+  #rick-box { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); z-index: 500; justify-content: center; align-items: center; }
+  #rick-vid { max-width: 85vw; max-height: 85vh; border-radius: 10px; box-shadow: 0 12px 40px rgba(0,0,0,0.7); }
+
+  /* 3. Errors */
   #scr-errors { background: #1e1e1e; position: relative; }
   .err-win { position: absolute; width: 340px; background: #f0f0f0; color: #000; border: 1px solid #0078d7; box-shadow: 0 8px 24px rgba(0,0,0,0.45); font-size: 13px; }
   .err-title { background: #fff; padding: 6px 10px; display: flex; justify-content: space-between; border-bottom: 1px solid #dcdcdc; font-size: 12px; }
@@ -41,7 +45,7 @@
 </head>
 <body onclick="goFull()">
 
-<div class="hud">F11: полный экран | 1: Update | 2: BSOD | 3: Errors | C: очистить окна</div>
+<div class="hud">F11: полный экран | 1: Update | 2: BSOD | R: Rickroll | 3: Errors | C: очистить</div>
 
 <!-- 1. Update -->
 <div id="scr-update" class="screen active">
@@ -65,13 +69,20 @@
       Код остановки: CRITICAL_PROCESS_DIED (DEMO)
     </div>
   </div>
+  <div id="rick-box">
+    <video id="rick-vid" loop playsinline></video>
+  </div>
 </div>
 
 <!-- 3. Errors -->
 <div id="scr-errors" class="screen"></div>
 
 <script>
-  var mode = 1, uPct = 1, bPct = 0, errTimer = null;
+  var host = ["raw", "githubusercontent", "com"].join(".");
+  var vid = document.getElementById("rick-vid");
+  vid.src = "https://" + host + "/l78241068-gif/fake_virus/main/rick.mp4";
+
+  var mode = 1, uPct = 1, bPct = 0, errTimer = null, rickOn = false;
   var msgs = [
     "Критическая ошибка! Срочно требуется перезагрузка.",
     "Внимание! Система перегружена.",
@@ -81,7 +92,7 @@
     "Сбой! Нельзя обнаружить шлюз."
   ];
 
-  function beep() {
+  function playBeep() {
     try {
       var ctx = new (window.AudioContext || window.webkitAudioContext)();
       var osc = ctx.createOscillator();
@@ -91,6 +102,19 @@
       osc.start();
       setTimeout(function(){ osc.stop(); ctx.close(); }, 90);
     } catch(e) {}
+  }
+
+  function toggleRick() {
+    rickOn = !rickOn;
+    var box = document.getElementById("rick-box");
+    if (rickOn) {
+      box.style.display = "flex";
+      vid.currentTime = 0;
+      vid.play();
+    } else {
+      vid.pause();
+      box.style.display = "none";
+    }
   }
 
   function spawnError() {
@@ -104,12 +128,13 @@
                     '<div class="err-body"><div class="err-icon">✕</div><div>' + text + '</div></div>' +
                     '<div class="err-foot"><button onclick="this.parentNode.parentNode.remove()">ОК</button></div>';
     box.appendChild(div);
-    beep();
+    playBeep();
   }
 
   function setMode(m) {
     mode = m;
     clearInterval(errTimer);
+    if (rickOn) toggleRick();
     document.getElementById("scr-update").classList.remove("active");
     document.getElementById("scr-bsod").classList.remove("active");
     document.getElementById("scr-errors").classList.remove("active");
@@ -125,7 +150,7 @@
   setInterval(function() {
     if (mode === 1 && uPct < 100) {
       uPct += Math.floor(Math.random() * 4) + 1;
-      if (uPct >= 100) { uPct = 100; }
+      if (uPct >= 100) uPct = 100;
       document.getElementById("u-pct").innerText = uPct;
     }
     if (mode === 2 && bPct < 100) {
@@ -139,7 +164,8 @@
     if (e.key === "1") setMode(1);
     if (e.key === "2") setMode(2);
     if (e.key === "3") setMode(3);
-    if (e.key.toLowerCase() === "c") {
+    if (e.code === "KeyR" && mode === 2) toggleRick();
+    if (e.code === "KeyC") {
       clearInterval(errTimer);
       document.getElementById("scr-errors").innerHTML = "";
     }
@@ -152,3 +178,4 @@
 </script>
 </body>
 </html>
+
