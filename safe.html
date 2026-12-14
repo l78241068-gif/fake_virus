@@ -27,9 +27,9 @@
   .qr div:nth-child(even), .qr div:nth-child(3n) { background: #fff; }
   .bsod-info { font-size: 14px; line-height: 1.6; opacity: 0.9; }
 
-  /* Видео rick.mp4 по клавише R */
-  #rick-box { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); z-index: 500; justify-content: center; align-items: center; }
-  #rick-vid { max-width: 85vw; max-height: 85vh; border-radius: 10px; box-shadow: 0 12px 40px rgba(0,0,0,0.7); }
+  /* Видео rick.mp4 на весь экран по клавише R */
+  #rick-box { display: none; position: fixed; inset: 0; background: #000; z-index: 500; justify-content: center; align-items: center; }
+  #rick-vid { width: 100vw; height: 100vh; object-fit: contain; }
 
   /* 3. Errors */
   #scr-errors { background: #1e1e1e; position: relative; }
@@ -178,4 +178,3 @@
 </script>
 </body>
 </html>
-
